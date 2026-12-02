@@ -47,9 +47,9 @@ def rainbow_stops(n=24):
         r, g, b = colorsys.hls_to_rgb((k % n) / n, 0.6, 0.85)
         stops.append(f'<stop offset="{k/(2*n):.4f}" stop-color="#{round(r*255):02x}{round(g*255):02x}{round(b*255):02x}"/>')
     return "".join(stops)
-def progress(name, step, when):
+def progress(name, step, when, steps=STEPS):
     parts, x, y = [], 0, (H - SEG_H) / 2
-    for i in range(1, len(STEPS) + 1):
+    for i in range(1, len(steps) + 1):
         if i < step:
             parts.append(f'<rect x="{x}" y="{y}" width="{SEG}" height="{SEG_H}" rx="4" fill="{C["done"]}"/>')
         elif i == step:
@@ -59,7 +59,7 @@ def progress(name, step, when):
             parts.append(f'<rect x="{x+0.5}" y="{y+0.5}" width="{SEG-1}" height="{SEG_H-1}" rx="3.5" fill="none" stroke="{C["pending"]}"/>')
         x += SEG + SEG_GAP
     x += 6
-    label = f"Step {step} of {len(STEPS)} · {STEPS[step-1]}"
+    label = f"Step {step} of {len(steps)} · {steps[step-1]}"
     w = int(x + tw(f"{label}  ·  {when}") * 1.15 + 10)
     body = (f'<style>.run{{animation:run {RUN_S}s linear infinite}}@keyframes run{{from{{transform:translateX(0)}}to{{transform:translateX({SEG}px)}}}}'
             '@media (prefers-reduced-motion:reduce){.run{animation:none}}</style>'
@@ -83,5 +83,10 @@ for bracket in ("10-20", "30-45"):
 for step in range(2, len(STEPS) + 1):
     for m in MINUTES:
         progress(f"progress-{step}-{m}", step, f"~{m} min left")
+# Six-step bar (p6-<step>-<minutes>): the review-consensus phases an author would recognize.
+STEPS6 = ["checking the build", "independent review", "cross-checking", "reproducing", "fixing", "verdict"]
+for step in range(1, len(STEPS6) + 1):
+    for m in MINUTES:
+        progress(f"p6-{step}-{m}", step, f"~{m} min left", STEPS6)
 (OUT / "owl.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="owl"><text x="12" y="19" font-size="20" text-anchor="middle">🦉</text></svg>\n')
 print(len(list(OUT.iterdir())), "files")
