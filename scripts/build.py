@@ -88,5 +88,10 @@ STEPS6 = ["checking the build", "independent review", "cross-checking", "reprodu
 for step in range(1, len(STEPS6) + 1):
     for m in MINUTES:
         progress(f"p6-{step}-{m}", step, f"~{m} min left", STEPS6)
+# Five-step bar (p5-<step>-<minutes>), plain words; p6-* stays for notes and reviews already posted.
+STEPS5 = ["preparing", "reviewing", "double-checking", "proving and fixing", "writing the verdict"]
+for step in range(1, len(STEPS5) + 1):
+    for m in MINUTES:
+        progress(f"p5-{step}-{m}", step, f"~{m} min left", STEPS5)
 (OUT / "owl.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="owl"><text x="12" y="19" font-size="20" text-anchor="middle">🦉</text></svg>\n')
 print(len(list(OUT.iterdir())), "files")
