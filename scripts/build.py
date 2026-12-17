@@ -35,18 +35,11 @@ def build(name, steps):
         s, w = chip(x, label, C["pending" if kind == "dashed" else kind], kind == "dashed"); parts.append(s); x += w + 2
     (OUT / f"{name}.svg").write_text(svg(int(x + 1), " → ".join(l for l, _ in steps), "".join(parts)))
 
-# Progress bar: one segment per review step (done green, current a running rainbow, to do outlined),
+# Progress bar: one segment per review step (done green, current blue with a highlight sweeping across, to do outlined),
 # then the step and the time left. GitHub caches images by URL, so each step and time is its own file.
 STEPS = ["checking the build", "reviewing", "verifying findings", "posting"]
 MINUTES = [45, 40, 35, 30, 25, 20, 15, 10, 5, 3, 1]
-SEG, SEG_GAP, SEG_H, RUN_S = 30, 4, 8, 3
-def rainbow_stops(n=24):
-    # Two hue cycles across a double-width strip, so sliding it one segment width loops seamlessly.
-    stops = []
-    for k in range(2 * n + 1):
-        r, g, b = colorsys.hls_to_rgb((k % n) / n, 0.6, 0.85)
-        stops.append(f'<stop offset="{k/(2*n):.4f}" stop-color="#{round(r*255):02x}{round(g*255):02x}{round(b*255):02x}"/>')
-    return "".join(stops)
+SEG, SEG_GAP, SEG_H, SWEEP_S = 30, 4, 8, 2
 def progress(name, step, when, steps=STEPS):
     parts, x, y = [], 0, (H - SEG_H) / 2
     for i in range(1, len(steps) + 1):
@@ -54,16 +47,17 @@ def progress(name, step, when, steps=STEPS):
             parts.append(f'<rect x="{x}" y="{y}" width="{SEG}" height="{SEG_H}" rx="4" fill="{C["done"]}"/>')
         elif i == step:
             parts.append(f'<clipPath id="c"><rect x="{x}" y="{y}" width="{SEG}" height="{SEG_H}" rx="4"/></clipPath>'
-                         f'<g clip-path="url(#c)"><rect class="run" x="{x-SEG}" y="{y}" width="{2*SEG}" height="{SEG_H}" fill="url(#rb)"/></g>')
+                         f'<g clip-path="url(#c)"><rect x="{x}" y="{y}" width="{SEG}" height="{SEG_H}" fill="{C["active"]}"/>'
+                         f'<g class="run"><rect x="{x}" y="{y}" width="16" height="{SEG_H}" fill="url(#hl)"/></g></g>')
         else:
             parts.append(f'<rect x="{x+0.5}" y="{y+0.5}" width="{SEG-1}" height="{SEG_H-1}" rx="3.5" fill="none" stroke="{C["pending"]}"/>')
         x += SEG + SEG_GAP
     x += 6
     label = f"Step {step} of {len(steps)} · {steps[step-1]}"
     w = int(x + tw(f"{label}  ·  {when}") * 1.15 + 10)
-    body = (f'<style>.run{{animation:run {RUN_S}s linear infinite}}@keyframes run{{from{{transform:translateX(0)}}to{{transform:translateX({SEG}px)}}}}'
-            '@media (prefers-reduced-motion:reduce){.run{animation:none}}</style>'
-            f'<defs><linearGradient id="rb" x1="0" x2="1" y1="0" y2="0">{rainbow_stops()}</linearGradient></defs>'
+    body = (f'<style>.run{{animation:run {SWEEP_S}s ease-in-out infinite}}@keyframes run{{from{{transform:translateX(-20px)}}70%,to{{transform:translateX({SEG+4}px)}}}}</style>'
+            '<defs><linearGradient id="hl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>'
+            '<stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>'
             + "".join(parts) + f'<text x="{x}" y="{H/2+4.2:.2f}" class="t">{label}<tspan class="m">  ·  {when}</tspan></text>')
     (OUT / f"{name}.svg").write_text(svg(w, f"{label}, {when}", body))
 
